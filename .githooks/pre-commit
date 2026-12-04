@@ -1,0 +1,17 @@
+#!/bin/sh
+# Rebuild dist/ when a commit touches the server, the vendored engine, the packages or the build,
+# and add the result to the commit, so dist/ never goes out of date. Users run dist/ directly.
+# Enabled by `npm install` (package.json "prepare" sets core.hooksPath to .githooks).
+# Skip once with: git commit --no-verify
+set -e
+
+git diff --cached --name-only | grep -qE '^(server/|vendor/|package(-lock)?\.json$|scripts/build\.mjs$)' || exit 0
+
+cd "$(git rev-parse --show-toplevel)"
+if [ ! -d node_modules ]; then
+  echo "pre-commit: run npm install first; dist/ needs rebuilding for this commit" >&2
+  exit 1
+fi
+
+npm run --silent build >/dev/null
+git add dist/

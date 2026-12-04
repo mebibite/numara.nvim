@@ -1,0 +1,28 @@
+# Version updates wait 3 days after a release (cooldown). Security updates, including for
+# packages the main ones bring along, are switched on in the repo settings and arrive at once.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    ignore:
+      # The engine's packages follow Numara's pinned versions; .github/workflows/sync-numara.yml
+      # updates them together with the engine.
+      - dependency-name: mathjs
+      - dependency-name: luxon
+      - dependency-name: "@formulajs/formulajs"
+      - dependency-name: nerdamer-prime
+    commit-message:
+      prefix: deps
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: ci

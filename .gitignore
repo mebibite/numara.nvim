@@ -1,0 +1,4 @@
+node_modules/
+SECURITY-REVIEW.md
+upstream/
+test/security.test.js

@@ -1,0 +1,270 @@
+*numara.txt*                      Numara notepad calculator for Neovim
+
+Author:   mebibite
+License:  MIT
+Homepage: https://github.com/mebibite/numara.nvim
+
+An unofficial plugin that renders a Numara-style answer column beside a
+buffer and keeps it in sync as you type. Numara is made by Timur Atalay:
+https://github.com/bornova/numara-calculator
+
+==============================================================================
+CONTENTS                                                      *numara-contents*
+
+  1. Introduction ............................... |numara-introduction|
+  2. Requirements ............................... |numara-requirements|
+  3. Installation ............................... |numara-installation|
+  4. Options .................................... |numara-options|
+  5. User definitions ........................... |numara-userdefs|
+  6. Autocomplete ............................... |numara-autocomplete|
+  7. Tips and folding ........................... |numara-tips|
+  8. Highlighting ............................... |numara-highlighting|
+  9. Commands ................................... |numara-commands|
+ 10. Health .................................... |numara-health|
+ 11. Security .................................. |numara-security|
+ 12. How it works .............................. |numara-internals|
+
+==============================================================================
+1. INTRODUCTION                                           *numara-introduction*
+
+numara.nvim calculates two kinds of input:
+
+- *numara* files (`*.numara`, `*.calc`): the whole buffer is one page.
+- Markdown: only ` ```numara ` and ` ```calc ` fenced blocks are calculated;
+  the surrounding prose is ignored.
+
+All blocks in a file form one page: a later block sees variables defined in
+an earlier one, `lineN` refers to a result by its buffer line number, and rows
+outside blocks count as blank lines so numbering stays aligned with the file.
+A `page("Name")` reference reads variables from any other attached buffer,
+named after its file without the extension, including unsaved edits.
+
+Rather than reimplement the arithmetic, the plugin vendors Numara's real
+calculation core and runs it under Node, porting the editor-coupled behaviours
+(hints, highlighting, tips, folding, exchange rates) from named upstream files
+so they match rather than approximate.
+
+==============================================================================
+2. REQUIREMENTS                                           *numara-requirements*
+
+- Neovim 0.10+ (uses `vim.system` and `vim.uv`).
+- Node 22+ on your `PATH`, or set `node` in |numara-options|.
+
+Nothing else: the server ships prebuilt in `dist/`, so there is no
+`npm install` or build step for users. The plugin runs `dist/index.js` when
+present and falls back to the raw `server/` sources otherwise.
+
+==============================================================================
+3. INSTALLATION                                           *numara-installation*
+
+With lazy.nvim or LazyVim, e.g. in
+`~/.config/nvim/lua/plugins/numara.lua`: >lua
+
+    return {
+      "mebibite/numara.nvim",
+      ft = { "numara", "markdown" },
+      -- Register *.numara / *.calc at startup so opening one loads the
+      -- plugin on a cold session.
+      init = function()
+        vim.filetype.add({ extension = { numara = "numara", calc = "numara" } })
+      end,
+      opts = {},
+    }
+<
+Any other plugin manager works the same way, as does a plain |:packadd| /
+`git clone` into a `pack/*/start` folder. The plugin calls `setup()` itself
+with the defaults, so configuration is optional; call it again to change
+options. Run `:checkhealth numara` if nothing shows up.
+
+==============================================================================
+4. OPTIONS                                                     *numara-options*
+
+Pass options to the `setup()` function. Defaults: >lua
+
+    require("numara").setup({
+      filetypes = { "numara" },          -- whole buffer is a page
+      fenced    = { "markdown" },        -- only ```numara blocks
+      languages = { "numara", "calc" },  -- fence languages calculated
+      column    = "right_align",         -- or "block"
+      separator = "│ ",
+      errors    = true,                  -- show error text in the column
+      debounce  = 60,                    -- ms
+      node      = "node",
+      offline   = false,                 -- don't fetch exchange rates
+      sandbox   = true,                  -- confine the Node server
+      settings  = {},                    -- Numara settings
+      omnifunc  = true,                  -- set 'omnifunc' when buffer has none
+      highlights = {},                   -- override highlight groups
+      fold      = true,                  -- fold `# Heading` sections
+      tips      = true,                  -- K shows Numara's keyword tip
+    })
+<
+`column` is `"right_align"` (flush to the window edge) or `"block"` (just
+right of each block's widest line). `settings` takes Numara's own setting
+names, e.g. `{ precision = "4", notation = "fixed" }`; anything left out uses
+Numara's defaults in `vendor/numara-core/defaultSettings.js`, including
+`currency` and `currencyInterval` for exchange rates (fetched on start, cached
+in `stdpath("cache")/numara`).
+
+==============================================================================
+5. USER DEFINITIONS                                           *numara-userdefs*
+
+User-defined functions and units go in
+`stdpath("config")/numara/functions.json` and `units.json`, in the same shape
+Numara stores them (its `udfItems` / `uduItems`). Saving either file in Neovim
+reloads them. A definition that doesn't compile is skipped (the rest still
+work) and shown as a diagnostic on its line. >json
+
+    [{ "name": "double", "params": "(x)", "body": "x * 2" },
+     { "name": "vat", "params": "", "body": "0.21" }]
+<
+>json
+
+    [{ "name": "sprint", "definition": "2 weeks",
+      "aliases": "sprints", "prefixes": "none" }]
+<
+They run with the server's rights; they are as trusted as your `init.lua`.
+
+==============================================================================
+6. AUTOCOMPLETE                                           *numara-autocomplete*
+
+Numara's hint list, with Numara's rules: functions, constants, units,
+keywords, currencies, your variables and `lineN` for lines above the cursor,
+user functions and units, `DateTime.` and `formulajs.` members, object and
+`page("…")` members after a dot, and page names inside `page("`.
+
+Exposed through 'omnifunc' (|i_CTRL-X_CTRL-O|) and as a blink.cmp source. With
+blink.cmp (LazyVim's default), add a spec next to the plugin's: >lua
+
+    {
+      "saghen/blink.cmp",
+      opts = {
+        sources = {
+          providers = {
+            numara = { name = "Numara", module = "numara.blink" },
+          },
+          per_filetype = {
+            numara = { "numara" },
+            markdown = { "numara", inherit_defaults = true },
+          },
+        },
+      },
+    }
+<
+Each request returns at most 100 items in Numara's order, and the completer
+asks again as you type, so matching stays Numara's prefix match rather than a
+fuzzy one.
+
+==============================================================================
+7. TIPS AND FOLDING                                               *numara-tips*
+
+In numara and calc files, |K| shows what Numara shows on hover: a function's
+description and syntax, a variable's or `lineN`'s value, a unit's kind, a
+currency's name, a keyword's meaning. `:Numara tip` does the same anywhere,
+including Markdown blocks. Set `tips = false` to keep |K| for something else.
+
+Sections fold like Numara: a `# Heading` (up to `######`, also `// # Heading`)
+folds everything until the next heading of the same or a higher level, or a
+line with just `#`. Nothing starts folded. `fold = false` leaves your fold
+settings alone.
+
+==============================================================================
+8. HIGHLIGHTING                                           *numara-highlighting*
+
+Numara's own syntax mode, ported to `server/highlight.js`, colours the page,
+including fenced blocks in Markdown. Like Numara, a word's kind (variable,
+unit, function, currency, `lineN`…) depends on what the page defines.
+`settings = { syntax = false }` turns it off.
+
+Each group links to a standard Neovim group, so your colorscheme decides the
+colours:
+
+    NumaraAnswer      Number        answer column
+    NumaraPlot        Function      ƒ for plottable lines
+    NumaraError       DiagnosticVirtualTextError  error text in the column
+    NumaraSeparator   NonText       the separator before answers
+    NumaraComment     Comment       # …, // …
+    NumaraNumber      Number        12, 0x1f, 1e3
+    NumaraOperator    Operator      + - * / = , . : % …
+    NumaraText        (none)        strings, unknown words
+    NumaraVariable    Identifier    your variables, object/page members
+    NumaraKeyword     Keyword       ans, total, subtotal, avg, now, today, lineN
+    NumaraFunction    Function      math.js/user functions, DateTime, nerdamer
+    NumaraConstant    Constant      pi, e, …
+    NumaraUnit        Type          built-in and user units
+    NumaraCurrency    Special       €, USD, eur, …
+    NumaraExcel       Function      formulajs.SUM, …
+
+Override any of them in `setup()` with a group to link to or a full
+definition; overrides are reapplied after every |:colorscheme|: >lua
+
+    highlights = {
+      NumaraUnit = "String",
+      NumaraAnswer = { fg = "#1eb5f0", bold = true },
+    }
+<
+==============================================================================
+9. COMMANDS                                                   *numara-commands*
+
+                                                                     *:Numara*
+:Numara [toggle [full|fenced]]  Show or hide the column in this buffer, any
+                                filetype.
+:Numara yank                    Yank the current line's answer as Numara copies
+                                it: no thousands separators unless
+                                `copyThouSep`. Honours `"x` registers.
+:Numara tip                     Numara's keyword tip for the word under the
+                                cursor.
+:Numara reload                  Re-read settings, functions and units.
+:Numara restart                 Restart the Node server.
+:Numara rates                   Update exchange rates now.
+
+A line that runs past Numara's calculation timeout asks whether to wait or
+comment it out, as Numara does.
+
+==============================================================================
+10. HEALTH                                                      *numara-health*
+
+Run `:checkhealth numara`. It reports Node and its version, which runtime is
+in use (bundled `dist/` or the raw `server/` sources), the vendored engine
+commit, the dependency versions, whether Node's permission model is active,
+and the state of your `functions.json` / `units.json`.
+
+==============================================================================
+11. SECURITY                                                  *numara-security*
+
+Calculating a page runs its text through Numara's engine (math.js with
+nerdamer, formula.js and Luxon) in Node, and opening a Markdown file
+calculates its fenced blocks. A file from someone else is untrusted input.
+Two layers keep it from doing more than maths:
+
+- The engine's own sandbox. math.js refuses access to `constructor`,
+  `__proto__` and the like. Numara exposes nerdamer unwrapped, whose
+  `buildFunction` and core API are a way out, so `server/hardening.js` limits
+  what expressions reach through `nerdamer` and `formulajs` to their maths.
+
+- Node's permission model (Node 22.13+; experimental on 22.0–22.12): the
+  server can read only the plugin, your `numara` config folder and its cache
+  folder, and write only the cache. It can't start programs or load native
+  add-ons. Network access stays open for exchange rates; on Node 25+ it is
+  closed too when `offline = true`. Node does not promise this holds against
+  malicious code, so it is a backstop, not a guarantee.
+
+`sandbox = false` turns the permission model off. Code generation from strings
+is deliberately left allowed: nerdamer compiles formulas to JavaScript for
+numerical integration and solving. Exchange rates from the network and cache
+are checked before use.
+
+==============================================================================
+12. HOW IT WORKS                                            *numara-internals*
+
+The Lua side is an editor-facing layer; computation happens in a Node process
+it supervises. Edits are debounced, each page is evaluated as a whole so
+cross-references resolve, and long lines are bounded by Numara's own timeout on
+a worker thread. The server and its dependencies are bundled into `dist/`
+ahead of time; `scripts/sync-core.sh <commit>` re-vendors the engine, pins
+Numara's dependency versions, rebuilds `dist/` and runs the tests.
+
+See the project README for the full file-by-file map and development notes:
+https://github.com/mebibite/numara.nvim
+
+vim:tw=78:ts=8:noet:ft=help:norl:

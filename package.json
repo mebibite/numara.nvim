@@ -9,7 +9,7 @@
   "dependencies": {
     "@formulajs/formulajs": "4.6.1",
     "luxon": "3.7.2",
-    "mathjs": "15.2.0",
+    "mathjs": "15.3.0",
     "nerdamer-prime": "1.5.0"
   },
   "scripts": {

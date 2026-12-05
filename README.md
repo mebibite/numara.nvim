@@ -250,8 +250,8 @@ expects. They push with a token that the default `GITHUB_TOKEN` can't replace, s
 don't run CI. Set it up as either:
 
 - **A GitHub App** (preferred, its tokens expire after an hour): installed on this repository
-  with Contents and Pull requests: read and write. Save its ID and private key as
-  `NUMARA_APP_ID` and `NUMARA_APP_PRIVATE_KEY`.
+  with Contents and Pull requests: read and write. Save its Client ID and private key as
+  `NUMARA_APP_CLIENT_ID` and `NUMARA_APP_PRIVATE_KEY`.
 - **A fine-grained token** for this repository with the same permissions, saved as
   `DIST_PUSH_TOKEN`.
 

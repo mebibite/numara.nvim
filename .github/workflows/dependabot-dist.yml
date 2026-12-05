@@ -5,7 +5,7 @@
 # So nothing the new package versions run can see the push token.
 #
 # Token, as Dependabot secrets (Settings → Secrets → Dependabot), either:
-#   NUMARA_APP_ID + NUMARA_APP_PRIVATE_KEY: a GitHub App installed on this repo with
+#   NUMARA_APP_CLIENT_ID + NUMARA_APP_PRIVATE_KEY: a GitHub App installed on this repo with
 #     Contents: read and write (preferred: tokens last an hour), or
 #   DIST_PUSH_TOKEN: a fine-grained token for this repo with Contents: read and write.
 # (A push made with the default GITHUB_TOKEN wouldn't re-run CI.)
@@ -74,7 +74,7 @@ jobs:
         if: env.HAS_APP == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ secrets.NUMARA_APP_ID }}
+          client-id: ${{ secrets.NUMARA_APP_CLIENT_ID }}
           private-key: ${{ secrets.NUMARA_APP_PRIVATE_KEY }}
       - name: Push dist/
         env:

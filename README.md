@@ -287,10 +287,6 @@ Exchange rates from the network (and the cache) are checked before use. Your own
 
 The sandbox checks in `test/run.lua` keep this from regressing.
 
-## Not yet
-
-Plots, selection stats and a `g=` operator.
-
 ## License
 
 MIT, see [LICENSE](LICENSE). The vendored Numara engine is MIT as well

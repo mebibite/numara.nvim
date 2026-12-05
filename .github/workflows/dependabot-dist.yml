@@ -64,7 +64,12 @@ jobs:
         with:
           name: dist
           path: ${{ runner.temp }}/dist
-      - run: rm -rf dist && cp -R "$RUNNER_TEMP/dist" dist && git add -A dist/ && git status --short
+      - run: |
+          rm -rf dist && cp -R "$RUNNER_TEMP/dist" dist
+          # upload-artifact drops the executable bit; restore it on shebang'd bundles so the commit
+          # matches a fresh `npm run build` (otherwise CI's dist/ check sees a 100644->100755 change).
+          find dist -type f -name '*.js' -exec sh -c 'head -c2 "$1" | grep -q "#!" && chmod 755 "$1"' _ {} \;
+          git add -A dist/ && git status --short
       - id: app-token
         if: env.HAS_APP == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0

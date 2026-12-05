@@ -111,6 +111,9 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           rm -rf vendor/numara-core dist
           cp -R "$RUNNER_TEMP/sync/." .
+          # upload-artifact drops the executable bit; restore it on shebang'd bundles so the commit
+          # matches a fresh `npm run build` (otherwise CI's dist/ check sees a 100644->100755 change).
+          find dist -type f -name '*.js' -exec sh -c 'head -c2 "$1" | grep -q "#!" && chmod 755 "$1"' _ {} \;
           git status --short
       - id: app-token
         if: env.HAS_APP == 'true'

@@ -1,5 +1,7 @@
 # numara.nvim
 
+[![CI](https://github.com/mebibite/numara.nvim/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mebibite/numara.nvim/actions/workflows/ci.yml)
+
 [Numara](https://github.com/bornova/numara-calculator) calculator in Neovim. An unofficial plugin, Numara is made by Timur Atalay.
 
 - **`numara` files** (`*.numara`, `*.calc`): the whole buffer is a page.

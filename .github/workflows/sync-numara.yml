@@ -121,7 +121,7 @@ jobs:
         with:
           client-id: ${{ secrets.NUMARA_APP_CLIENT_ID }}
           private-key: ${{ secrets.NUMARA_APP_PRIVATE_KEY }}
-      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           token: ${{ steps.app-token.outputs.token || secrets.DIST_PUSH_TOKEN }}
           branch: sync-numara

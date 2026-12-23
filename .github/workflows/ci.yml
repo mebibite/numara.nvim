@@ -31,7 +31,7 @@ jobs:
           npm run build
           git diff --exit-code --stat dist/ || { echo "dist/ is stale: run npm run build and commit it"; exit 1; }
       - run: npm test
-      - uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7 # v1.6.1
+      - uses: rhysd/action-setup-vim@6bdd3f21930f4d3603cae241f2addd0df566dad8 # v1.6.2
         with:
           neovim: true
           version: ${{ matrix.nvim }}
